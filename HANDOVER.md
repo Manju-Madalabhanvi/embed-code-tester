@@ -4,13 +4,25 @@ A Chrome extension for QA testers to verify a chatbot **embed code** on Dev, Sta
 
 ---
 
-## 0. Quick start: test website (no extension needed)
-1. In this folder run `node server.js`.
-2. Open http://localhost:8787 (not 5500: VS Code Live Server uses that port and can't save).
-3. Paste the full `<script>` embed tag, or just the campaign code, and click **Save & load chatbot**.
-4. `server.js` writes the tag into `index.html` between `<!-- EMBED START -->` and `<!-- EMBED END -->`, the page reloads and the chatbot loads.
+## 0. Quick start: test website (no extension, no server)
+`index.html` is a static page, so it runs on Netlify or any static host.
 
-The committed `index.html` has the placeholder `YOUR-EMBED-TOKEN`; paste the real code on the page.
+**Deploy on Netlify:** Add new site → Import from GitHub → pick this repo. Build command: empty. Publish directory: `/`. Every push to `main` redeploys.
+
+**Run locally:** open `index.html` with VS Code Live Server (or any static server). Use a server, not `file://`.
+
+**Use it:**
+1. Pick the environment (Dev / Staging / Production), optionally a name.
+2. Paste the full `<script>` embed tag, or just the campaign code, and click **Save & load chatbot**.
+3. The page reloads with that `<script>` tag added to `<head>`; the chatbot appears bottom-right.
+4. Saved embeds are listed per environment, with **Load**, **Copy link** and **Delete**.
+5. **Copy link** gives `…/?code=TOKEN&env=staging`; anyone opening it gets that chatbot loaded directly.
+
+Notes:
+- Saved embeds live in each tester's browser (`localStorage`), not shared between people. Share with **Copy link**.
+- A campaign code alone uses the per-environment script URL in `ENV_SRC` at the top of `index.html`. Production's URL is not set yet: paste the full tag, or add it there.
+- Shared links only load scripts from hosts allowed by `LINK_HOST_OK` (`*.adhkistaging.com`). Add the production host there.
+- The chatbot provider may only accept the token from approved domains: the Netlify domain may need to be allowed on their side.
 
 ## 1. Purpose
 QA needs to confirm that the chatbot embed script loads correctly, with the right campaign code, on each environment. This tool lets a tester:
@@ -36,8 +48,7 @@ embed-code-tester/
 ├── popup.html        # Popup UI
 ├── popup.js          # UI logic + localStorage
 ├── background.js     # Opens tab and injects the script
-├── index.html        # Test website: embed form + the embedded <script> tag
-├── server.js         # Serves index.html on :8787 and writes the embed tag into it
+├── index.html        # Test website (static, Netlify-ready): saved embeds per environment
 └── HANDOVER.md       # This file
 ```
 

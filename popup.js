@@ -19,10 +19,6 @@ $("saveEmbed").onclick = () => {
   if (!parseScripts(embed).length) return alert("Paste a <script> tag");
   write("embed", embed);
   $("status").textContent = "Saved ✔";
-  // Also write it into index.html via the local server (node server.js).
-  fetch("http://localhost:8787/embed", { method: "POST", body: embed })
-    .then(r => { if (!r.ok) throw 0; $("status").textContent = "Saved ✔ + written to index.html"; })
-    .catch(() => { $("status").textContent = "Saved ✔ (index.html not updated: run node server.js)"; });
 };
 
 // Save + reload the active tab with the embed code injected.

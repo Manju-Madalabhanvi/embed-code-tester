@@ -1,66 +1,288 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chatbot Test Page</title>
-  <!-- EMBED START -->
-  <script
-  src="https://cx-messaging-embedded-chatbot.dev.adhkistaging.com/chatbot.js"
-  data-embed-token="YOUR-EMBED-TOKEN"
-></script>
-  <!-- EMBED END -->
+  <title>Chatbot Embed Tester</title>
+  <script>
+    // Chatbot script URL per environment, used when only a campaign code is pasted.
+    // Production unknown yet: paste the full <script> tag, or add its URL here.
+    const ENV_SRC = {
+      dev: "https://cx-messaging-embedded-chatbot.dev.adhkistaging.com/chatbot.js",
+      staging: "https://cx-messaging-embedded-chatbot.adhkistaging.com/chatbot.js",
+      production: ""
+    };
+    // Script hosts a shared link (?code=…&src=…) may load. Anyone can craft a link,
+    // so it must not load scripts from arbitrary sites. Add the production host here.
+    const LINK_HOST_OK = (h) => h === "adhkistaging.com" || h.endsWith(".adhkistaging.com");
+    const ENVS = { dev: "Dev", staging: "Staging", production: "Production" };
+
+    const store = {
+      get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    };
+
+    // Pasted text -> [{ attrs, text }] per <script>, or null if it isn't usable.
+    function toScripts(input, env) {
+      input = (input || "").trim();
+      if (/<script[\s>]/i.test(input)) {
+        const list = [...new DOMParser().parseFromString(input, "text/html").querySelectorAll("script")]
+          .map(s => ({ attrs: Object.fromEntries([...s.attributes].map(a => [a.name, a.value])), text: s.textContent }));
+        return list.length ? list : null;
+      }
+      if (/^[\w-]+$/.test(input) && ENV_SRC[env]) return [{ attrs: { src: ENV_SRC[env], "data-embed-token": input }, text: "" }];
+      return null;
+    }
+
+    // Which chatbot to load: a shared link wins, otherwise the one the tester last loaded.
+    let ACTIVE = null; // { name, env, scripts }
+    const q = new URLSearchParams(location.search);
+    if (q.get("code")) {
+      const env = ENVS[q.get("env")] ? q.get("env") : "staging";
+      let src = null;
+      try { const u = new URL(q.get("src") || ENV_SRC[env]); if (u.protocol === "https:" && LINK_HOST_OK(u.hostname)) src = u.href; } catch {}
+      if (src && /^[\w-]+$/.test(q.get("code")))
+        ACTIVE = { name: "Shared link", env, scripts: [{ attrs: { src, "data-embed-token": q.get("code") }, text: "" }] };
+    } else {
+      const item = store.get("embeds", []).find(e => e.id === store.get("active", null));
+      if (item) ACTIVE = { name: item.name, env: item.env, scripts: toScripts(item.input, item.env) };
+    }
+
+    function setEmbedState(state) {
+      document.documentElement.dataset.embed = state;
+      const el = document.getElementById("state");
+      if (el) el.textContent = { loading: "Loading…", ok: "Script loaded ✔", error: "Script failed to load ✖" }[state];
+    }
+
+    // Add the <script> tags into <head> while the page is still loading, like a real embed in index.html.
+    if (ACTIVE && ACTIVE.scripts) {
+      setEmbedState("loading");
+      for (const { attrs, text } of ACTIVE.scripts) {
+        const s = document.createElement("script");
+        for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
+        if (attrs.src) {
+          s.async = false; // keep pasted order
+          s.onload = () => document.documentElement.dataset.embed !== "error" && setEmbedState("ok");
+          s.onerror = () => setEmbedState("error");
+        } else {
+          s.textContent = text;
+        }
+        document.head.appendChild(s);
+      }
+    }
+  </script>
   <style>
-    :root { --bg: #f6f8fa; --card: #fff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --accent: #0969da; }
+    :root {
+      --bg: #f6f8fa; --card: #fff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de;
+      --accent: #0969da; --accent-soft: #ddf4ff; --danger: #cf222e; --ok: #1a7f37;
+      --dev: #8250df; --staging: #9a6700; --production: #1a7f37;
+    }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d; --accent: #2f81f7; }
+      :root {
+        --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d;
+        --accent: #2f81f7; --accent-soft: #10233d; --danger: #f85149; --ok: #3fb950;
+        --dev: #a371f7; --staging: #d29922; --production: #3fb950;
+      }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 32px 16px; background: var(--bg); color: var(--fg);
+    body { margin: 0; padding: 32px 16px 96px; background: var(--bg); color: var(--fg);
            font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-    main { max-width: 640px; margin: 0 auto; }
+    main { max-width: 760px; margin: 0 auto; }
     h1 { font-size: 22px; margin: 0 0 4px; }
-    p { color: var(--muted); margin: 0 0 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .lead { color: var(--muted); margin: 0 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+
+    .banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .banner .grow { flex: 1; min-width: 200px; }
+    .banner strong { display: block; }
+    #state { font-size: 13px; color: var(--muted); }
+    html[data-embed="ok"] #state { color: var(--ok); }
+    html[data-embed="error"] #state { color: var(--danger); }
+
     label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    textarea { width: 100%; height: 120px; padding: 10px; resize: vertical;
-               font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--fg);
-               background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
-    textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .fields { display: grid; grid-template-columns: 1fr 160px; gap: 12px; margin-bottom: 12px; }
+    input, select, textarea { font: inherit; color: var(--fg); background: var(--bg);
+                              border: 1px solid var(--border); border-radius: 6px; width: 100%; }
+    input, select { height: 36px; padding: 0 10px; }
+    textarea { height: 110px; padding: 10px; resize: vertical; font: 12px/1.4 ui-monospace, Consolas, monospace; }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
-    button { font: inherit; font-weight: 600; height: 36px; padding: 0 18px; border: 0; border-radius: 6px;
-             background: var(--accent); color: #fff; cursor: pointer; }
+    #msg { font-size: 13px; color: var(--danger); }
+
+    button { font: inherit; font-weight: 600; height: 36px; padding: 0 16px; border-radius: 6px; cursor: pointer;
+             border: 1px solid var(--accent); background: var(--accent); color: #fff; white-space: nowrap; }
     button:hover { filter: brightness(1.1); }
-    #status { font-size: 13px; }
+    button.ghost { background: transparent; color: var(--fg); border-color: var(--border); font-weight: 500; }
+    button.ghost:hover { background: var(--bg); filter: none; }
+    button.danger { color: var(--danger); }
+    button.sm { height: 30px; padding: 0 10px; font-size: 13px; }
+
+    .env h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .count { color: var(--muted); font-weight: 400; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border);
+         border-radius: 8px; margin-top: 8px; }
+    li.active { border-color: var(--accent); background: var(--accent-soft); }
+    li .info { flex: 1; min-width: 0; }
+    li .name { font-weight: 600; }
+    li .badge { font-size: 11px; font-weight: 600; color: var(--accent); margin-left: 6px; }
+    li code { display: block; font: 12px ui-monospace, Consolas, monospace; color: var(--muted);
+              overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li .actions { display: flex; gap: 6px; flex: none; }
+    .empty { color: var(--muted); font-size: 13px; padding: 10px 0 0; }
+
+    @media (max-width: 560px) {
+      .fields { grid-template-columns: 1fr; }
+      li { flex-wrap: wrap; }
+      li .actions { width: 100%; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Chatbot test page</h1>
-    <p>Paste the embed code (full &lt;script&gt; tag) or just the campaign code. Save writes it into this page's HTML and reloads; the chatbot appears bottom-right.</p>
-    <div class="card">
-      <label for="embed">Embed code or campaign code</label>
-      <textarea id="embed" spellcheck="false"></textarea>
-      <div class="row">
-        <span id="status"></span>
-        <button id="save">Save &amp; load chatbot</button>
-      </div>
-    </div>
-  </main>
-  <script>
-    const box = document.getElementById("embed");
-    const status = document.getElementById("status");
-    // Show what's currently embedded.
-    const current = document.querySelector("script[data-embed-token]");
-    if (current) box.value = current.outerHTML;
+    <h1>Chatbot Embed Tester</h1>
+    <p class="lead">Paste a chatbot embed code (full &lt;script&gt; tag) or just a campaign code, pick the environment, and load it. The chatbot appears on this page, usually bottom-right.</p>
 
-    document.getElementById("save").onclick = async () => {
-      status.textContent = "Saving…";
-      const r = await fetch("/embed", { method: "POST", body: box.value.trim() }).catch(() => null);
-      if (r && r.ok) return location.reload();
-      status.textContent = r && r.status !== 405 ? "Error: " + await r.text()
-        : "Saving needs server.js: run node server.js and open http://localhost:8787";
+    <section class="card banner" aria-live="polite">
+      <div class="grow">
+        <strong id="activeName">No chatbot loaded</strong>
+        <span id="state">Add an embed below, or click Load on a saved one.</span>
+      </div>
+      <button id="unload" class="ghost" hidden>Unload</button>
+    </section>
+
+    <section class="card">
+      <div class="fields">
+        <div>
+          <label for="name">Name (optional)</label>
+          <input id="name" placeholder="e.g. Spring campaign">
+        </div>
+        <div>
+          <label for="env">Environment</label>
+          <select id="env">
+            <option value="dev">Dev</option>
+            <option value="staging" selected>Staging</option>
+            <option value="production">Production</option>
+          </select>
+        </div>
+      </div>
+      <label for="input">Embed code or campaign code</label>
+      <textarea id="input" spellcheck="false" placeholder='<script src="https://…/chatbot.js" data-embed-token="…"></script>'></textarea>
+      <div class="row">
+        <span id="msg" role="alert"></span>
+        <button id="add">Save &amp; load chatbot</button>
+      </div>
+    </section>
+
+    <div id="lists"></div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const reloadClean = () => location.assign(location.pathname); // drops ?code= so the saved one loads
+
+    // Banner
+    if (ACTIVE) {
+      $("activeName").textContent = `Loaded: ${ACTIVE.name} (${ENVS[ACTIVE.env] || ACTIVE.env})`;
+      if (!ACTIVE.scripts) $("state").textContent = "Embed code not usable ✖";
+      else setEmbedState(document.documentElement.dataset.embed);
+      $("unload").hidden = false;
+    } else if (new URLSearchParams(location.search).get("code")) {
+      $("state").textContent = "Shared link not loaded: invalid code or script host not allowed.";
+    }
+    $("unload").onclick = () => { store.set("active", null); reloadClean(); };
+
+    // Add
+    $("add").onclick = () => {
+      const input = $("input").value.trim(), env = $("env").value;
+      const scripts = toScripts(input, env);
+      if (!scripts) {
+        $("msg").textContent = /^[\w-]+$/.test(input) && !ENV_SRC[env]
+          ? `No ${ENVS[env]} script URL is set. Paste the full <script> tag instead.`
+          : "Paste a full <script> tag, or a campaign code (letters, numbers, - or _).";
+        return;
+      }
+      const embeds = store.get("embeds", []);
+      let item = embeds.find(e => e.env === env && e.input === input); // no duplicates
+      if (!item) {
+        const token = scripts[0].attrs["data-embed-token"];
+        item = { id: Date.now(), env, input, name: $("name").value.trim() || (token ? token.slice(0, 10) + "…" : "Embed " + (embeds.length + 1)) };
+        embeds.push(item);
+        store.set("embeds", embeds);
+      }
+      store.set("active", item.id);
+      reloadClean();
     };
+
+    // Lists, one per environment
+    function shareLink(item) {
+      const s = (toScripts(item.input, item.env) || [])[0];
+      const code = s && s.attrs["data-embed-token"];
+      if (!code || !/^[\w-]+$/.test(code)) return null;
+      const p = new URLSearchParams({ code, env: item.env });
+      if (s.attrs.src !== ENV_SRC[item.env]) p.set("src", s.attrs.src);
+      return `${location.origin}${location.pathname}?${p}`;
+    }
+
+    function btn(text, cls, onclick) {
+      const b = document.createElement("button");
+      b.className = cls; b.textContent = text; b.onclick = onclick;
+      return b;
+    }
+
+    function render() {
+      const embeds = store.get("embeds", []);
+      const activeId = store.get("active", null);
+      $("lists").replaceChildren(...Object.entries(ENVS).map(([env, label]) => {
+        const items = embeds.filter(e => e.env === env);
+        const sec = document.createElement("section");
+        sec.className = "card env";
+        const h = document.createElement("h2");
+        const dot = document.createElement("span");
+        dot.className = "dot"; dot.style.background = `var(--${env})`;
+        const count = document.createElement("span");
+        count.className = "count"; count.textContent = `(${items.length})`;
+        h.append(dot, label, count);
+        const ul = document.createElement("ul");
+        for (const item of items) {
+          const li = document.createElement("li");
+          const isActive = item.id === activeId && !new URLSearchParams(location.search).get("code");
+          if (isActive) li.className = "active";
+          const info = document.createElement("div");
+          info.className = "info";
+          const name = document.createElement("span");
+          name.className = "name"; name.textContent = item.name;
+          if (isActive) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "ACTIVE"; name.append(b); }
+          const code = document.createElement("code");
+          code.textContent = item.input.replace(/\s+/g, " "); code.title = item.input;
+          info.append(name, code);
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          actions.append(btn(isActive ? "Reload" : "Load", "sm", () => { store.set("active", item.id); reloadClean(); }));
+          const link = shareLink(item);
+          if (link) actions.append(btn("Copy link", "sm ghost", async (e) => {
+            try { await navigator.clipboard.writeText(link); e.target.textContent = "Copied ✔"; }
+            catch { e.target.textContent = "Copy failed"; }
+            setTimeout(() => (e.target.textContent = "Copy link"), 1500);
+          }));
+          actions.append(btn("Delete", "sm ghost danger", () => {
+            store.set("embeds", store.get("embeds", []).filter(e => e.id !== item.id));
+            if (isActive) { store.set("active", null); return reloadClean(); }
+            render();
+          }));
+          li.append(info, actions);
+          ul.append(li);
+        }
+        if (!items.length) {
+          const p = document.createElement("p");
+          p.className = "empty"; p.textContent = `No ${label} embeds yet.`;
+          sec.append(h, p);
+        } else sec.append(h, ul);
+        return sec;
+      }));
+    }
+    render();
   </script>
 </body>
 </html>
