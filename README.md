@@ -21,7 +21,7 @@ No install needed. Open the link in Chrome (or any modern browser).
      <script src="https://cx-messaging-embedded-chatbot.adhkistaging.com/chatbot.js"
              data-embed-token="YOUR-TOKEN"></script>
      ```
-   - or just the campaign code / token, e.g. `5138Sf...` (Dev and Staging only; see notes below)
+   - or just the campaign code / token, e.g. `AbC123xYz` (Dev and Staging only; see notes below)
 5. Click **Save & load chatbot**.
 6. The page reloads and the chatbot appears, usually bottom-right.
    The box at the top shows what is loaded and whether the script loaded:
