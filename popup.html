@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    :root {
+      --bg: #f6f8fa; --card: #fff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de;
+      --accent: #0969da; --accent-fg: #fff; --hover: #f0f6ff; --field: #fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d;
+        --accent: #2f81f7; --hover: #1f2630; --field: #0d1117;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: 420px; margin: 0; padding: 12px;
+      font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--fg);
+    }
+    header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    header h1 { margin: 0; font-size: 16px; }
+    .logo {
+      width: 26px; height: 26px; border-radius: 7px; background: var(--accent);
+      color: var(--accent-fg); display: grid; place-items: center; font-weight: 700;
+    }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .card h2 {
+      margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    label:first-of-type { margin-top: 0; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > .grow { flex: 1; min-width: 0; }
+
+    input, select, button {
+      font: inherit; height: 32px; padding: 0 10px; margin: 0;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--field); color: var(--fg);
+    }
+    input { width: 100%; }
+    textarea {
+      width: 100%; height: 84px; padding: 8px 10px; resize: vertical;
+      font: 12px/1.4 ui-monospace, Consolas, monospace;
+      border: 1px solid var(--border); border-radius: 6px;
+      background: var(--field); color: var(--fg);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    button {
+      background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+      cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    button:hover { filter: brightness(1.1); }
+    #status { color: #2e7d32; font-size: 12px; }
+
+    .list-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .list-head h2 { margin: 0; }
+    .list-head select { height: 28px; }
+
+    ul { padding: 0; margin: 0; max-height: 220px; overflow: auto;
+         border: 1px solid var(--border); border-radius: 6px; }
+    ul:empty::before {
+      content: "No links yet"; display: block; padding: 16px; text-align: center; color: var(--muted);
+    }
+    li {
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer; padding: 8px 10px; list-style: none;
+      border-bottom: 1px solid var(--border); word-break: break-all;
+    }
+    li:last-child { border-bottom: 0; }
+    li:hover { background: var(--hover); }
+
+    .tag {
+      flex: none; width: 82px; text-align: center;
+      font-size: 11px; font-weight: 600; padding: 2px 0; border-radius: 10px;
+      text-transform: capitalize; color: #fff;
+    }
+    .tag.dev { background: #8250df; }
+    .tag.staging { background: #bf8700; }
+    .tag.production { background: #1a7f37; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">E</div>
+    <h1>Embed Code Tester</h1>
+  </header>
+
+  <section class="card">
+    <h2>Configuration</h2>
+    <label for="embed">Embed code (paste the full &lt;script&gt; tag)</label>
+    <textarea id="embed" spellcheck="false" placeholder='<script src="https://…/chatbot.js" data-embed-token="…"></script>'></textarea>
+    <div class="row" style="margin-top:8px">
+      <div id="status" class="grow"></div>
+      <button id="saveEmbed">Save</button>
+      <button id="runHere">Run on this tab</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Add link</h2>
+    <div class="row">
+      <input id="url" class="grow" placeholder="https://staging.example.com">
+      <select id="env">
+        <option value="dev">Dev</option>
+        <option value="staging">Staging</option>
+        <option value="production">Production</option>
+      </select>
+      <button id="addLink">Add</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="list-head">
+      <h2>Links</h2>
+      <select id="filter" aria-label="Filter by environment">
+        <option value="all">All</option>
+        <option value="dev">Dev</option>
+        <option value="staging">Staging</option>
+        <option value="production">Production</option>
+      </select>
+    </div>
+    <ul id="list"></ul>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chatbot Test Page</title>
+  <!-- EMBED START -->
+  <script
+  src="https://cx-messaging-embedded-chatbot.dev.adhkistaging.com/chatbot.js"
+  data-embed-token="YOUR-EMBED-TOKEN"
+></script>
+  <!-- EMBED END -->
+  <style>
+    :root { --bg: #f6f8fa; --card: #fff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --accent: #0969da; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d; --accent: #2f81f7; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: var(--bg); color: var(--fg);
+           font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p { color: var(--muted); margin: 0 0 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    textarea { width: 100%; height: 120px; padding: 10px; resize: vertical;
+               font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--fg);
+               background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+    textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
+    button { font: inherit; font-weight: 600; height: 36px; padding: 0 18px; border: 0; border-radius: 6px;
+             background: var(--accent); color: #fff; cursor: pointer; }
+    button:hover { filter: brightness(1.1); }
+    #status { font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Chatbot test page</h1>
+    <p>Paste the embed code (full &lt;script&gt; tag) or just the campaign code. Save writes it into this page's HTML and reloads; the chatbot appears bottom-right.</p>
+    <div class="card">
+      <label for="embed">Embed code or campaign code</label>
+      <textarea id="embed" spellcheck="false"></textarea>
+      <div class="row">
+        <span id="status"></span>
+        <button id="save">Save &amp; load chatbot</button>
+      </div>
+    </div>
+  </main>
+  <script>
+    const box = document.getElementById("embed");
+    const status = document.getElementById("status");
+    // Show what's currently embedded.
+    const current = document.querySelector("script[data-embed-token]");
+    if (current) box.value = current.outerHTML;
+
+    document.getElementById("save").onclick = async () => {
+      status.textContent = "Saving…";
+      const r = await fetch("/embed", { method: "POST", body: box.value.trim() }).catch(() => null);
+      if (r && r.ok) return location.reload();
+      status.textContent = r && r.status !== 405 ? "Error: " + await r.text()
+        : "Saving needs server.js: run node server.js and open http://localhost:8787";
+    };
+  </script>
+</body>
+</html>
